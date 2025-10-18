@@ -1,10 +1,10 @@
 {
-  "name": "BossAutomateRobot",
-  "description": "Boss自动化机器人",
-  "version": "1.0.10",
+  "name": "12306AutomateRobot",
+  "description": "12306抢票机器人",
+  "version": "0.0.1",
   "main": "index.js",
   "type": "module",
-  "repository": "https://github.com/snaketzy/electron-demo3.git",
+  "repository": "https://github.com/snaketzy/electron-demo4.git",
   "author": "Jerry Tang <snaketzy@gmail.com>",
   "license": "MIT",
   "scripts": {

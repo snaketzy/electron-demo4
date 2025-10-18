@@ -4,12 +4,11 @@ import {
   session,
   net,
   screen,
-  ipcMain,
-  protocol
+  ipcMain
 } from "electron";
 import pie from "puppeteer-in-electron";
 import puppeteer from "puppeteer-core";
-// import { createCursor, installMouseHelper } from "ghost-cursor";
+
 import {
   ComponentsObject,
   createMenu,
@@ -18,8 +17,7 @@ import {
   setTokenExpireStart,
   timeoutInterval,
   setDashboardWindow,
-  setBossWindow,
-  isWorkingTime, setPage, page
+  isWorkingTime, setPage, page, setTrain12306Window
 } from "./config.js";
 import { handleRecommendModule } from "./modules/RecommendModule.js";
 import { handleChatModule } from "./modules/ChatModule.js";
@@ -38,7 +36,7 @@ import {handleGeekManageModule} from "./modules/GeekManageModule.js";
 /** 本地http服务器 */
 let server;
 /** boss机器人窗口 */
-let bossWindow;
+let train12306Window;
 /** boss机器人工作台 */
 let dashboardWindow;
 /** 扫码登录定时检测器 */
@@ -107,9 +105,9 @@ const doCheckScanToLoginIsExpire = async(page) => {
   console.log(consoleColor["蓝色"], "doCheckScanToLoginIsExpire -> 当前页面URL为：", page.url(), new Date().toLocaleTimeString())
   if(!page.url().includes(ComponentsObject["登录/注册"].url)) {
     // 如果当前url路径不是登录，则说明已登录，跳转业务模块处理逻辑
-    clearTimeout(scanToLoginCheckInterval)
-    scanToLoginCheckInterval = null;
-    await moduleProcessSchema(page)
+    // clearTimeout(scanToLoginCheckInterval)
+    // scanToLoginCheckInterval = null;
+    // await moduleProcessSchema(page)
     console.log(consoleColor["蓝色"], "doCheckScanToLoginIsExpire 跳转【业务模块处理逻辑】")
     return false
   } else {
@@ -120,11 +118,11 @@ const doCheckScanToLoginIsExpire = async(page) => {
     await scanToLogin(page)
     console.log(consoleColor["蓝色"],`doCheckScanToLoginIsExpire【切换到扫码登陆】结束,${ performance.now() - start} ms`);
     try {
-      await page.waitForSelector("button[ka='refresh_app_sao_qrcode']",{
-        timeout: timeoutInterval,
+      await page.waitForSelector(ComponentsObject["登录/注册"].children["刷新获取新二维码"].path,{
+        timeout: timeoutInterval * 10,
         visible: true
       })
-      const refreshBtn = await page.$("button[ka='refresh_app_sao_qrcode']");
+      const refreshBtn = await page.$(ComponentsObject["登录/注册"].children["刷新获取新二维码"].path);
       // 如果存在刷新获取新二维码按钮
       if(refreshBtn) {
         await handleCheckScanToLoginIsExpire(page, refreshBtn) // 获取新qrcode
@@ -141,29 +139,6 @@ const doCheckScanToLoginIsExpire = async(page) => {
   }
 }
 
-/**
- * 1、检查是否有桌面端弹框,如有则关闭
- * 2、检查当前运行时长，默认超过30分钟暂停10分钟
- */
-const checkDesktopDialog = (page) => {
-  checkDesktopDialogInterval = setTimeout(async() => {
-    try {
-      await page.waitForSelector(ComponentsObject["全局"].children["桌面端dialog"].path)
-      const desktopDialog = await page.$(ComponentsObject["全局"].children["桌面端dialog"].path)
-      const close = await page.$(ComponentsObject["全局"].children["桌面端dialog"].children["关闭按钮"].path)
-      console.log(consoleColor["蓝色"], "checkDesktopDialog -> 检测是否有桌面端dialog：", close ? "是" : "否",  new Date().toLocaleTimeString())
-      if(desktopDialog && close) {
-        close.click({debugHighlight:true})
-        checkDesktopDialog(page)
-      } else {
-        checkDesktopDialog(page)
-      }
-    } catch(error) {
-      console.log(consoleColor["红色"], "checkDesktopDialog: 定位desktopDialog异常")
-      checkDesktopDialog(page)
-    }
-  }, timeoutInterval)
-}
 
 /** 登录状态失效，出现刷新二维码时的处理 */
 const handleCheckScanToLoginIsExpire = async(page, btn) => {
@@ -272,12 +247,12 @@ const main = async () => {
   const dashboardWindowHeight = 280; // 窗口高度为屏幕高度的3/4，可根据需要调整
   const dashboardWindowX = Math.floor(dashboardWindowWidth / 16); // x坐标设置为0，即紧贴屏幕左边缘
   const dashboardWindowY = Math.floor((screenHeight - dashboardWindowHeight) / 16); // 计算y坐标以使窗口在垂直方向上居中
-  const bossWindowX = dashboardWindowX + 5;
-  const bossWindowY = dashboardWindowY + dashboardWindowHeight - 5;
+  const train12306WindowX = dashboardWindowX + 5;
+  const train12306WindowY = dashboardWindowY + dashboardWindowHeight - 5;
 
-  bossWindow = new BrowserWindow({
-    x: bossWindowX,
-    y: bossWindowY,
+  train12306Window = new BrowserWindow({
+    x: train12306WindowX,
+    y: train12306WindowY,
     width: 1356,
     height: 600,
     icon: path.join(__dirname, 'assets/favicon.ico'),
@@ -293,19 +268,18 @@ const main = async () => {
     resizable: false,
     frame: false
   });
-  bossWindow.on("restore", () => {
+  train12306Window.on("restore", () => {
     dashboardWindow.restore();
   })
   // 保持窗口隐藏后持续渲染，以便puppeteer可以定位
-  bossWindow.webContents.setFrameRate(30)
+  train12306Window.webContents.setFrameRate(30)
   // 打开调试工具
-  // bossWindow.webContents.openDevTools();
-  setBossWindow(bossWindow)
+  // dashboardWindow.webContents.openDevTools();
+  setTrain12306Window(train12306Window)
 
-  const page = await pie.getPage(browser, bossWindow);
+  const page = await pie.getPage(browser, train12306Window);
   setPage(page)
 
-  // const url = "https://www.zhipin.com/web/chat/job/list";
 
   dashboardWindow = new BrowserWindow({
     x: dashboardWindowX,
@@ -334,21 +308,25 @@ const main = async () => {
     dashboardWindow.loadURL(`http://localhost:${port}/login`);
   });
 
+
   dashboardWindow.webContents.on("did-finish-load", async () => {
-    GetBossHttpData(bossWindow)
+    // GetBossHttpData(dashboardWindow)
   })
 
   dashboardWindow.on("closed", () => {
-    bossWindow.close()
+    train12306Window.close()
   })
 
   dashboardWindow.on('minimize', () => {
-    bossWindow.minimize();
+    train12306Window.minimize();
   })
 
   dashboardWindow.on('restore', () => {
-    bossWindow.restore();
+    train12306Window.restore();
   })
+
+
+  await afterLoginSequence(page)
 
 
   page.on("load", (event) => {
@@ -395,16 +373,6 @@ const main = async () => {
         });
       }
 
-      // 登陆失效状态，目前不走此逻辑分支
-      if(bodyJson.code === 7) {
-        return
-        await page.waitForSelector(ComponentsObject["登录/注册"].children["APP扫码登陆"].path)
-        const qrBtn = await page.$(ComponentsObject["登录/注册"].children["APP扫码登陆"].path)
-        if(qrBtn) {
-          delay(timeoutInterval).then(() => routeToMenu(page,ComponentsObject["登录/注册"].children["APP扫码登陆"]))
-          return
-        }
-      }
     }
     // 扫码登录时，重新加载页面
     if(url.includes("requests")){
@@ -427,78 +395,10 @@ const main = async () => {
       console.log(consoleColor["蓝色"],"退出登录 wapi/zppassport/user/logout");
       dashboardWindow.close()
     }
-    // 推荐牛人列表数据
-    if(url.includes("zpjob/rec/geek/list")) {
-      if(!isWorkingTime) {
-        // 非工作时间，不执行业务操作
-        dashboardWindow.webContents.send("sendMessageToRender", {
-          module: ComponentsObject["推荐牛人"].name,
-          action: `非工作时间，不执行业务操作`,
-        });
-        checkScanToLoginIsExpire(page);
-      }
-      if(isGeekListProcessing) {
-        return
-      } else {
-        // dashboardWindow.webContents.send("sendMessageToRender", {
-        //   module: ComponentsObject["推荐牛人"].name,
-        //   action: "在推荐牛人列表上进行打招呼操作",
-        // });
-        isGeekListProcessing = true;
-        console.log(onlineJobList)
-        const jobId = new URLSearchParams(url.split("?")[1]).get("jobId");
-        const jobInfo = onlineJobList.find((job) => job.encryptId === jobId);
-        clearTimeout(scanToLoginCheckInterval)
-        scanToLoginCheckInterval = null;
-        // console.log(`响应: ${response.status()} ${response.url()}`);
-        // 如需获取响应体，注意这可能消耗较多内存且降低性能
-        const body = await response.text();
-        // console.log(`牛人列表数据: ${body}`);
-        geekList = Array.isArray(JSON.parse(body).zpData.geekList) ? JSON.parse(body).zpData.geekList : undefined;
-        
-        if(geekList) {
-          const afterHandleRecommendModule = new Promise((resolve) => {
-            return handleRecommendModule(page, geekList, userInfo, jobInfo, resolve)
-          })
-          // 推荐牛人列表
-          afterHandleRecommendModule.then(async (val) => {
-            isGeekListProcessing = false;
-            dashboardWindow.webContents.send("sendMessageToRender", {
-              module: ComponentsObject["推荐牛人"].name,
-              action: `跳转【${ComponentsObject["牛人管理"].name}】模块`,
-            });
-            await delay(timeoutInterval)
-            // await routeToMenu(page, ComponentsObject["沟通"])
-            await routeToMenu(page, ComponentsObject["牛人管理"])
-            checkScanToLoginIsExpire(page);
-          })
-        }
-      }
-    }
-    // 推荐职位列表
-    if(url.includes("wapi/zpjob/job/recJobList")) {
-      const body = await response.text();
-      onlineJobList = JSON.parse(body).zpData.onlineJobList;
-    }
-    // 对话历史记录
-    //  if(url.includes("historyMsg")) {
-    //   const body = await response.text();
-    //   // console.log(`对话历史记录: ${body}`);
-    //   historyMsg = JSON.parse(body).zpData.messages;
-    // }
-    // 推荐职位列表
-    if(url.includes("wapi/zpjob/job/recJobList")) {
-      const body = await response.text();
-      onlineJobList = JSON.parse(body).zpData.onlineJobList;
-    }
+
   });
 
   createMenu();
-  
-  // test1(page)
-  // test2(page)
-  // test3(page)
-  // test4(page)
   
   dashboardWindow.on("move", () => {
     clearTimeout(dashboardWindow.moveTimeout);
@@ -511,16 +411,15 @@ const main = async () => {
 /** 登陆完成后的操作 */
 const afterLoginSequence = async (page) => {
   const url = ComponentsObject["登录/注册"].url;
-  await bossWindow.loadURL(url);
+  await train12306Window.loadURL(url);
   await delay(timeoutInterval)
   checkScanToLoginIsExpire(page);
-  checkDesktopDialog(page);
 }
 
 // 更新boss窗口的函数
 const updateSecondWindowPosition = () => {
   if (!dashboardWindow || dashboardWindow.isDestroyed()) return;
-  if (!bossWindow || bossWindow.isDestroyed()) return;
+  if (!dashboardWindow || dashboardWindow.isDestroyed()) return;
 
   const mainPosition = dashboardWindow.getPosition();
   const mainSize = dashboardWindow.getSize();
@@ -530,7 +429,7 @@ const updateSecondWindowPosition = () => {
   const newY = mainPosition[1] + mainSize[1];
 
   // 设置窗口B的位置
-  bossWindow.setPosition(newX, newY);
+  dashboardWindow.setPosition(newX, newY);
 }
 
 /** 处理渲染进程 */
@@ -539,9 +438,9 @@ const handleRenderer = () => {
     ipcMain.handle('message-from-renderer', async (event, data) => {
       console.log(consoleColor["蓝色"], '返回渲染进程数据:', data);
       if (data.showBoss) {
-        bossWindow.showInactive()
+        dashboardWindow.showInactive()
       } else {
-        bossWindow.hide()
+        dashboardWindow.hide()
       }
       return 'Response from main process';
     });

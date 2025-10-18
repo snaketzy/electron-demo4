@@ -55,9 +55,9 @@ export const setDashboardWindow = (window) => {
   dashboardWindow = window;
 }
 
-export let bossWindow;
-export const setBossWindow = (window) => {
-  bossWindow = window;
+export let train12306Window;
+export const setTrain12306Window = (window) => {
+  train12306Window = window;
 }
 
 /** token开始生效时间 */
@@ -88,13 +88,6 @@ export const consoleColor = {
 
 /** 各模块组件对象 */
 export const ComponentsObject = {
-  "前置": {
-    name:"前置",
-    type:"",
-    element:"",
-    path:"",
-    url:"",
-  },
   "全局": {
     name:"全局",
     type:"",
@@ -167,151 +160,27 @@ export const ComponentsObject = {
     type:"",
     element:"",
     path:"",
-    url:"https://www.zhipin.com/web/user/?ka=header-login",
+    url:"https://kyfw.12306.cn/otn/resources/login.html",
     children:{
       "APP扫码登陆": {
         name:"APP扫码登陆",
         type:"button",
-        element:"div",
-        path: "div.login-register-content div.ewm-switch div.switch-tip",
-        url:"https://www.zhipin.com/web/user/?ka=header-login",
+        element:"li",
+        path: "li.login-hd-account",
+        url:"https://kyfw.12306.cn/otn/resources/login.html",
         children: null
       },
       "刷新获取新二维码": {
         name:"刷新获取新二维码",
         type:"button",
         element: "div",
-        path:"button[ka='refresh_app_sao_qrcode']",
-        url:"https://www.zhipin.com/web/user/?ka=header-login",
+        path:"div.code-error-mask",
+        url:"https://kyfw.12306.cn/otn/resources/login.html",
         children: null
       }
     }
   },
-  "职位管理":{
-    name:"职位管理",
-    type: "a",
-    element: "a",
-    path:  `[ka="menu-manager-job"]`,
-    url: "https://www.zhipin.com/web/chat/job/list",
-    children: {
-      "发布职位":{
-        name:"发布职位",
-        type:"button",
-        element:"div",
-        path:"div.add-btn",
-        url:"https://www.zhipin.com/web/frame/job/list-new",
-        children: {
-          "职位名称":{
-            name:"职位名称",
-            type:"input",
-            element:"input",
-            path:".job-name-input",
-            url:"https://www.zhipin.com/web/frame/job/edit"
-          }
-        }
-      },
-      "职位类型": {
-        name:"职位类型",
-        type:"select",
-        element:"div",
-        path:".new-version.select-width.ui-select.ui-select-single",
-        url:"https://www.zhipin.com/web/frame/job/list-new",
-        children: null
-      },
-      "搜索": {
-        name:"搜索",
-        type:"input",
-        element:"input",
-        path:"#search",
-        url:"https://www.zhipin.com/web/frame/job/list-new",
-        children: null
-      }
-    }
-  },
-  "牛人管理": {
-    name:"牛人管理",
-    type: "a",
-    element: "a",
-    path: `[ka="action-geek-management-click"]`,
-    url: "https://www.zhipin.com/web/chat/geek/manage",
-    children: {
-      "牛人列表": {
-        name:"牛人列表",
-        element: "div",
-        type:"div",
-        path: "",
-        url:"https://www.zhipin.com/web/frame/report/geek-manage",
-        children: {
-          "沟通": {
-            name:"沟通",
-            element:"div",
-            type:"div",
-            path:".ui-tablepro-fixed-right .ui-tablepro-row .operate-btn",
-            url:"",
-            children: {
-              "关闭": {
-                name:"沟通",
-                element:"div",
-                type:"div",
-                path:".bosschat-conversation-wrap .iboss-close",
-                url:"",
-                children: null
-              }
-            }
-          },
-          "搜索姓名": {
-            name:"搜索姓名",
-            element:"input",
-            type:"input",
-            path:"input.search-input",
-            url:"",
-            children: {
-              "清空" :{
-                name:"搜索姓名",
-                element:"i",
-                type:"i",
-                path:".iboss-guanbi",
-                url:"",
-                children: null
-              }
-            }
-          }
-        }
-      }
-    }
-  },
-  "推荐牛人": {
-    name:"推荐牛人",
-    type: "a",
-    element: "a",
-    path: `[ka="menu-geek-recommend"]`,
-    url: "https://www.zhipin.com/web/chat/recommend",
-    children: null
-  },
-  "搜索牛人": {
-    name:"搜索牛人",
-    type: "a",
-    element: "a",
-    path: `[ka="menu-geek-search"]`,
-    url: "https://www.zhipin.com/web/chat/search",
-    children: null
-  },
-  "沟通":{
-    name:"沟通",
-    type: "a",
-    element: "a",
-    path: `[ka="menu-im"]`,
-    url: "https://www.zhipin.com/web/chat/index",
-    children: null
-  },
-  "意向沟通":{
-    name:"意向沟通",
-    type: "a",
-    element: "a",
-    path: `[href*="/web/chat/intention"]`,
-    url: "https://www.zhipin.com/web/chat/intention",
-    children: null
-  },
+
   "个人中心":{
     name:"个人中心",
     type: "",
